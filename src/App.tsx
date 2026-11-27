@@ -105,10 +105,10 @@ function QuickScannerApp() {
   const subscriptionSummary = getSubscriptionSummary(profile, simulateTrialExpired);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Slim 3-Zone Top Bar (48px mobile height to respect 15% sticky budget) */}
-      <header className="sticky top-0 z-30 h-12 md:h-14 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+    <div className="min-h-screen min-h-dvh bg-slate-50 flex flex-col">
+      {/* Slim 3-Zone Top Bar (48px mobile height + safe-area top inset) */}
+      <header className="sticky top-0 z-30 pt-safe px-safe bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-6xl mx-auto h-12 md:h-14 px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single text wordmark */}
           <button
             type="button"
@@ -167,7 +167,7 @@ function QuickScannerApp() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:py-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-safe-4 sm:px-6 pt-5 pb-nav-safe md:py-8">
         {activeTab === 'scan' && (
           <ScanWorkbench
             uid={profile.uid}
@@ -219,12 +219,12 @@ function QuickScannerApp() {
         )}
       </main>
 
-      {/* Mobile Fixed Bottom Tab Bar (56px height in natural thumb zone) */}
+      {/* Mobile Fixed Bottom Tab Bar (56px tab row + safe-area-inset-bottom) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe px-safe"
       >
-        <div className="grid grid-cols-3 h-full">
+        <div className="grid grid-cols-3 h-14">
           <button
             type="button"
             onClick={() => setActiveTab('scan')}

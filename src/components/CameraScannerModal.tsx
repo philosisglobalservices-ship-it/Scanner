@@ -130,8 +130,9 @@ export function CameraScannerModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col">
-      <div className="flex items-center justify-between px-4 h-14 border-b border-slate-800 shrink-0">
+    <div className="fixed inset-0 h-dvh z-50 bg-slate-950 text-white flex flex-col">
+      <div className="pt-safe px-safe border-b border-slate-800 shrink-0">
+        <div className="flex items-center justify-between px-4 h-14">
         <button
           type="button"
           onClick={onClose}
@@ -158,6 +159,7 @@ export function CameraScannerModal({
         >
           <RefreshCw className="w-5 h-5" />
         </button>
+        </div>
       </div>
 
       <div className="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
@@ -231,7 +233,7 @@ export function CameraScannerModal({
         </div>
       )}
 
-      <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-4 pb-safe shrink-0">
+      <div className="px-safe-6 pt-4 pb-safe-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-4 shrink-0">
         <label className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap">
           <Upload className="w-4 h-4" />
           <span>Add Photo</span>

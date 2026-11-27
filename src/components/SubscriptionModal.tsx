@@ -160,7 +160,7 @@ export function SubscriptionModal({
       aria-modal="true"
       aria-labelledby="iap-modal-title"
     >
-      <div className="w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-h-[92vh] max-h-[92dvh] flex flex-col overflow-hidden">
         <div className="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 shrink-0" />
 
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
@@ -361,7 +361,7 @@ export function SubscriptionModal({
         </div>
 
         {/* Sticky Checkout Footer */}
-        <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
+        <div className="px-4 pt-4 pb-safe-4 sm:p-5 border-t border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
           <button
             type="button"
             disabled={processing}

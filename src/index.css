@@ -7,9 +7,27 @@
 }
 
 @layer base {
+  html,
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label,
+  [role='button'] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4 {
@@ -21,8 +39,45 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pb-safe {
+@utility pt-safe {
+  padding-top: constant(safe-area-inset-top);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@utility pb-safe {
+  padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility pb-safe-4 {
+  padding-bottom: calc(1rem + constant(safe-area-inset-bottom));
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+@utility px-safe {
+  padding-left: constant(safe-area-inset-left);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: constant(safe-area-inset-right);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@utility px-safe-4 {
+  padding-left: calc(1rem + constant(safe-area-inset-left));
+  padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1rem + constant(safe-area-inset-right));
+  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+
+@utility px-safe-6 {
+  padding-left: calc(1.5rem + constant(safe-area-inset-left));
+  padding-left: calc(1.5rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1.5rem + constant(safe-area-inset-right));
+  padding-right: calc(1.5rem + env(safe-area-inset-right, 0px));
+}
+
+@utility pb-nav-safe {
+  padding-bottom: calc(5.5rem + constant(safe-area-inset-bottom));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

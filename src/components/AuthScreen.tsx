@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import {
   Check,
+  Copy,
   Eye,
   EyeOff,
   FileText,
@@ -22,6 +23,7 @@ import {
   ScanLine,
   ShieldCheck,
 } from 'lucide-react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { auth } from '../lib/firebase';
 import { evaluatePasswordStrength } from '../lib/passwordStrength';
 
@@ -39,20 +41,48 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [providerNotEnabledHelp, setProviderNotEnabledHelp] = useState(false);
+  const [unauthorizedDomainHelp, setUnauthorizedDomainHelp] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   const strength = evaluatePasswordStrength(password);
+  const currentHostname =
+    typeof window !== 'undefined' ? window.location.hostname : '';
+
+  async function handleCopyHostname() {
+    if (!currentHostname) return;
+    try {
+      await navigator.clipboard.writeText(currentHostname);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  }
 
   async function handleGoogleSignIn() {
     setErrorMsg(null);
     setInfoMsg(null);
     setProviderNotEnabledHelp(false);
+    setUnauthorizedDomainHelp(false);
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
     } catch (err) {
       const code = (err as { code?: string }).code || '';
-      if (code !== 'auth/popup-closed-by-user') {
+      if (code === 'auth/unauthorized-domain') {
+        setUnauthorizedDomainHelp(true);
+        setErrorMsg(
+          `This domain (${currentHostname || 'current host'}) is not yet authorized for Google Sign-In in Firebase.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(
+          'Your mobile browser blocked the Google sign-in window. Allow pop-ups for this site and tap Continue with Google again, or sign in with email below.'
+        );
+      } else if (
+        code !== 'auth/popup-closed-by-user' &&
+        code !== 'auth/cancelled-popup-request'
+      ) {
         setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
       }
     } finally {
@@ -65,6 +95,7 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
     setErrorMsg(null);
     setInfoMsg(null);
     setProviderNotEnabledHelp(false);
+    setUnauthorizedDomainHelp(false);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
@@ -98,7 +129,12 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
       if (code === 'auth/operation-not-allowed') {
         setProviderNotEnabledHelp(true);
         setErrorMsg(
-          'Email/Password sign-in is not yet enabled in your Firebase project. Follow the quick steps below or sign in immediately with Google.'
+          'Email/Password sign-in is not yet enabled in your Firebase project. Follow the quick steps below or sign in with Google.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        setUnauthorizedDomainHelp(true);
+        setErrorMsg(
+          `This domain (${currentHostname || 'current host'}) is not yet authorized in Firebase.`
         );
       } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
         setErrorMsg('Incorrect email or password. Please check your login details.');
@@ -117,6 +153,7 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
   async function handleResetPassword() {
     setErrorMsg(null);
     setInfoMsg(null);
+    setUnauthorizedDomainHelp(false);
     if (!email.trim()) {
       setErrorMsg('Enter your email address above first to receive a password reset link.');
       return;
@@ -126,7 +163,15 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
       await sendPasswordResetEmail(auth, email.trim());
       setInfoMsg('Password reset instructions sent to your email address.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not send password reset email.');
+      const code = (err as { code?: string }).code || '';
+      if (code === 'auth/unauthorized-domain') {
+        setUnauthorizedDomainHelp(true);
+        setErrorMsg(
+          `This domain (${currentHostname || 'current host'}) must be added to Firebase Authorized domains.`
+        );
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Could not send password reset email.');
+      }
     } finally {
       setLoading(false);
     }
@@ -166,7 +211,7 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
 
   if (unverifiedUser) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen min-h-dvh bg-slate-50 flex items-center justify-center pt-safe pb-safe-4 px-safe-4 py-4 sm:p-6">
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
             <MailCheck className="w-6 h-6" />
@@ -219,9 +264,9 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:grid lg:grid-cols-12">
+    <div className="min-h-screen min-h-dvh bg-slate-50 flex flex-col lg:grid lg:grid-cols-12">
       {/* Editorial / Brand Intro Column */}
-      <div className="lg:col-span-6 bg-slate-900 text-white px-6 py-10 sm:px-12 lg:px-16 lg:py-16 flex flex-col justify-between">
+      <div className="lg:col-span-6 bg-slate-900 text-white pt-safe px-safe-6 py-10 sm:px-12 lg:px-16 lg:py-16 flex flex-col justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
             <ScanLine className="w-5 h-5 text-white" />
@@ -266,7 +311,7 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
       </div>
 
       {/* Authentication Card Column */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10">
+      <div className="lg:col-span-6 flex items-center justify-center px-safe-6 pt-6 pb-safe-4 sm:p-10">
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold text-slate-900">
@@ -316,6 +361,8 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
               onClick={() => {
                 setMode('signin');
                 setErrorMsg(null);
+                setProviderNotEnabledHelp(false);
+                setUnauthorizedDomainHelp(false);
               }}
               className={`min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 mode === 'signin'
@@ -330,6 +377,8 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
               onClick={() => {
                 setMode('signup');
                 setErrorMsg(null);
+                setProviderNotEnabledHelp(false);
+                setUnauthorizedDomainHelp(false);
               }}
               className={`min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 mode === 'signup'
@@ -350,6 +399,47 @@ export function AuthScreen({ unverifiedUser }: AuthScreenProps) {
           {infoMsg && (
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 leading-relaxed">
               {infoMsg}
+            </div>
+          )}
+
+          {unauthorizedDomainHelp && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2.5">
+              <p className="font-semibold">Authorize this domain in Firebase Console:</p>
+              {currentHostname && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-white border border-amber-200 rounded-lg">
+                  <span className="font-mono text-[11px] text-slate-800 truncate">
+                    {currentHostname}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyHostname}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition-colors"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+              <ol className="list-decimal list-inside space-y-1 text-amber-900 leading-relaxed">
+                <li>
+                  Open Firebase Console for project{' '}
+                  <span className="font-mono font-semibold">{firebaseConfig.projectId}</span>.
+                </li>
+                <li>Go to Authentication &rarr; Settings &rarr; Authorized domains.</li>
+                <li>Tap Add domain, paste the domain above, and save.</li>
+              </ol>
+              <p className="text-[11px] text-amber-800">
+                Email &amp; password sign-in works without domain allowlisting once enabled under Authentication &rarr; Sign-in method.
+              </p>
             </div>
           )}
 
