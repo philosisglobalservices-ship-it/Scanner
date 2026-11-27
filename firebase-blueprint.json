@@ -1,0 +1,305 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Quick Scanner user account, trial window, and subscription status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User full name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["trial", "monthly", "annual"],
+          "description": "Active subscription tier."
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["active", "expired", "canceled"],
+          "description": "Current subscription or trial state."
+        },
+        "trialDurationDays": {
+          "type": "integer",
+          "description": "Fixed 7-day free trial length."
+        },
+        "paidUntilMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when paid subscription period ends (0 during trial)."
+        },
+        "activePurchaseId": {
+          "type": "string",
+          "description": "Latest verified in-app purchase receipt ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Preferred display currency symbol.",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "vaultPinHash": {
+          "type": "string",
+          "description": "Optional SHA-256 hash of user local cloud vault passcode.",
+          "maxLength": 128
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when 7-day trial started."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "plan",
+        "subscriptionStatus",
+        "trialDurationDays",
+        "paidUntilMs",
+        "currencySymbol",
+        "trialStartedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScanDocument": {
+      "title": "ScanDocument",
+      "description": "Scanned document metadata, OCR text, and thumbnail stored in personal cloud.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Document", "Receipt", "ID & Card", "Note", "Photo"],
+          "description": "Document classification."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Number of scanned pages."
+        },
+        "extractedText": {
+          "type": "string",
+          "description": "Extracted OCR text used for Word/searchable PDF export.",
+          "maxLength": 50000
+        },
+        "structuredSummary": {
+          "type": "string",
+          "description": "Brief summary of scanned content.",
+          "maxLength": 2000
+        },
+        "filterMode": {
+          "type": "string",
+          "enum": ["original", "document", "grayscale", "high_contrast"],
+          "description": "Visual scan enhancement preset."
+        },
+        "defaultFormat": {
+          "type": "string",
+          "enum": ["pdf", "docx", "jpg"],
+          "description": "Preferred export format."
+        },
+        "thumbnailData": {
+          "type": "string",
+          "description": "Compressed JPEG thumbnail data URL.",
+          "maxLength": 120000
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "Total compressed size in bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "pageCount",
+        "extractedText",
+        "structuredSummary",
+        "filterMode",
+        "defaultFormat",
+        "thumbnailData",
+        "fileSizeBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScanPage": {
+      "title": "ScanPage",
+      "description": "Individual compressed scanned page image data belonging to a ScanDocument.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageIndex": {
+          "type": "integer",
+          "description": "Zero-based page index."
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Compressed JPEG data URL for this page.",
+          "minLength": 20,
+          "maxLength": 650000
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "scanId",
+        "pageIndex",
+        "imageData",
+        "width",
+        "height",
+        "createdAt"
+      ]
+    },
+    "InAppPurchase": {
+      "title": "InAppPurchase",
+      "description": "Verified in-app purchase receipt for Monthly (5,000) or Annual (50,000) subscription.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purchaseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["monthly", "annual"]
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "currencyLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "paymentProvider": {
+          "type": "string",
+          "enum": ["Google Play Billing", "App Store IAP", "Quick Pay Checkout"]
+        },
+        "receiptSignature": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "canceled"]
+        },
+        "periodDays": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "purchaseId",
+        "plan",
+        "amount",
+        "currencyLabel",
+        "paymentProvider",
+        "receiptSignature",
+        "status",
+        "periodDays",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile, 7-day trial anchor, and subscription metadata."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanDocument" },
+      "description": "User-owned scanned document metadata and OCR extraction."
+    },
+    "/users/{userId}/scans/{scanId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/ScanPage" },
+      "description": "User-owned page image payloads for a scanned document."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/InAppPurchase" },
+      "description": "User-owned in-app purchase subscription receipts."
+    }
+  }
+}

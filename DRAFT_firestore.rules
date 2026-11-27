@@ -1,0 +1,233 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'plan', 'subscriptionStatus',
+          'trialDurationDays', 'paidUntilMs', 'currencySymbol',
+          'trialStartedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'plan', 'subscriptionStatus',
+          'trialDurationDays', 'paidUntilMs', 'activePurchaseId',
+          'currencySymbol', 'vaultPinHash', 'trialStartedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.plan in ['trial', 'monthly', 'annual']
+        && data.subscriptionStatus in ['active', 'expired', 'canceled']
+        && data.trialDurationDays is int && data.trialDurationDays == 7
+        && data.paidUntilMs is int && data.paidUntilMs >= 0
+        && (!('activePurchaseId' in data) || (data.activePurchaseId is string && data.activePurchaseId.size() <= 128 && data.activePurchaseId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8
+        && (!('vaultPinHash' in data) || (data.vaultPinHash is string && data.vaultPinHash.size() <= 128))
+        && data.trialStartedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanDocument(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'pageCount', 'extractedText',
+          'structuredSummary', 'filterMode', 'defaultFormat',
+          'thumbnailData', 'fileSizeBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'pageCount', 'extractedText',
+          'structuredSummary', 'filterMode', 'defaultFormat',
+          'thumbnailData', 'fileSizeBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category in ['Document', 'Receipt', 'ID & Card', 'Note', 'Photo']
+        && data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 50
+        && data.extractedText is string && data.extractedText.size() <= 50000
+        && data.structuredSummary is string && data.structuredSummary.size() <= 2000
+        && data.filterMode in ['original', 'document', 'grayscale', 'high_contrast']
+        && data.defaultFormat in ['pdf', 'docx', 'jpg']
+        && data.thumbnailData is string && data.thumbnailData.size() <= 120000
+        && data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 20000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanPage(data, userId, scanId) {
+      return data.keys().hasAll([
+          'ownerId', 'scanId', 'pageIndex', 'imageData', 'width', 'height', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'scanId', 'pageIndex', 'imageData', 'width', 'height', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.scanId is string && data.scanId == scanId && isValidId(data.scanId)
+        && data.pageIndex is int && data.pageIndex >= 0 && data.pageIndex < 50
+        && data.imageData is string && data.imageData.size() >= 20 && data.imageData.size() <= 650000
+        && data.width is int && data.width >= 1 && data.width <= 8000
+        && data.height is int && data.height >= 1 && data.height <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInAppPurchase(data, userId, purchaseId) {
+      return data.keys().hasAll([
+          'ownerId', 'purchaseId', 'plan', 'amount', 'currencyLabel',
+          'paymentProvider', 'receiptSignature', 'status', 'periodDays', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'purchaseId', 'plan', 'amount', 'currencyLabel',
+          'paymentProvider', 'receiptSignature', 'status', 'periodDays', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.purchaseId is string && data.purchaseId == purchaseId && isValidId(data.purchaseId)
+        && data.plan in ['monthly', 'annual']
+        && data.amount is int
+        && data.periodDays is int
+        && ((data.plan == 'monthly' && data.amount == 5000 && data.periodDays == 30)
+            || (data.plan == 'annual' && data.amount == 50000 && data.periodDays == 365))
+        && data.currencyLabel is string && data.currencyLabel.size() >= 1 && data.currencyLabel.size() <= 16
+        && data.paymentProvider in ['Google Play Billing', 'App Store IAP', 'Quick Pay Checkout']
+        && data.receiptSignature is string && data.receiptSignature.size() >= 16 && data.receiptSignature.size() <= 128
+        && data.status in ['verified', 'canceled']
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().plan == 'trial'
+        && incoming().subscriptionStatus == 'active'
+        && incoming().paidUntilMs == 0
+        && incoming().trialStartedAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().trialStartedAt == existing().trialStartedAt
+        && incoming().trialDurationDays == existing().trialDurationDays
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update display preferences or local vault passcode
+          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currencySymbol', 'vaultPinHash', 'updatedAt']))
+          ||
+          // Action 2: Activate or switch paid subscription via verified purchase receipt
+          (incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'subscriptionStatus', 'paidUntilMs', 'activePurchaseId', 'updatedAt'])
+            && incoming().plan in ['monthly', 'annual']
+            && incoming().subscriptionStatus == 'active'
+            && ('activePurchaseId' in incoming())
+            && isValidId(incoming().activePurchaseId)
+            && exists(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().activePurchaseId)))
+          ||
+          // Action 3: Mark trial or subscription expired/canceled
+          (incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionStatus', 'updatedAt'])
+            && incoming().subscriptionStatus in ['expired', 'canceled'])
+        );
+
+      allow delete: if false;
+
+      match /scans/{scanId} {
+        allow get: if isValidId(userId) && isValidId(scanId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(scanId)
+          && isVerifiedOwner(userId)
+          && isValidScanDocument(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) && isValidId(scanId)
+          && isVerifiedOwner(userId)
+          && isValidScanDocument(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'pageCount', 'extractedText',
+            'structuredSummary', 'filterMode', 'defaultFormat',
+            'thumbnailData', 'fileSizeBytes', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(scanId) && isVerifiedOwner(userId);
+
+        match /pages/{pageId} {
+          allow get: if isValidId(userId) && isValidId(scanId) && isValidId(pageId) && isVerifiedOwner(userId);
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(scanId) && isValidId(pageId)
+            && isVerifiedOwner(userId)
+            && isValidScanPage(incoming(), userId, scanId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/scans/$(scanId));
+
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(scanId) && isValidId(pageId) && isVerifiedOwner(userId);
+        }
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isValidId(userId) && isValidId(purchaseId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(purchaseId)
+          && isVerifiedOwner(userId)
+          && isValidInAppPurchase(incoming(), userId, purchaseId)
+          && incoming().status == 'verified'
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) && isValidId(purchaseId)
+          && isVerifiedOwner(userId)
+          && isValidInAppPurchase(incoming(), userId, purchaseId)
+          && existing().status == 'verified'
+          && incoming().ownerId == existing().ownerId
+          && incoming().purchaseId == existing().purchaseId
+          && incoming().plan == existing().plan
+          && incoming().amount == existing().amount
+          && incoming().currencyLabel == existing().currencyLabel
+          && incoming().paymentProvider == existing().paymentProvider
+          && incoming().receiptSignature == existing().receiptSignature
+          && incoming().periodDays == existing().periodDays
+          && incoming().createdAt == existing().createdAt
+          && incoming().status == 'canceled'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

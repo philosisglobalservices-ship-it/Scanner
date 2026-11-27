@@ -1,0 +1,6 @@
+{
+  "name": "Quick Scanner",
+  "description": "Mobile document scanner to capture documents and photos, convert directly to PDF, Word, and JPG, and store securely in your personal cloud.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
