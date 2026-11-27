@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, RefreshCw, Upload, X } from 'lucide-react';
+import { Camera, Check, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { fileToDataUrl } from '../lib/imageProcessing';
 
 interface CameraScannerModalProps {
   open: boolean;
+  existingPageCount?: number;
   onClose: () => void;
   onCapture: (dataUrls: string[]) => void;
 }
 
-export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerModalProps) {
+export function CameraScannerModal({
+  open,
+  existingPageCount = 0,
+  onClose,
+  onCapture,
+}: CameraScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -37,7 +43,7 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
       }
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera access is not available in this browser. Upload a photo instead.');
+        setCameraError('Camera access is not available in this browser. Add photos sequentially below.');
         return;
       }
 
@@ -65,7 +71,7 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
       } catch {
         if (!cancelled) {
           setCameraError(
-            'Camera permission was denied or no camera device was detected. You can upload images directly below.'
+            'Camera permission was denied or no camera device was detected. Add photos sequentially from your device below.'
           );
         }
       }
@@ -99,18 +105,21 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
     setCapturedBatch((prev) => [...prev, dataUrl]);
   }
 
-  async function handleFileFallback(files: FileList | null) {
+  async function handleFileAdd(files: FileList | null) {
     if (!files || files.length === 0) return;
     const urls: string[] = [];
-    for (const file of Array.from(files).slice(0, 10)) {
+    for (const file of Array.from(files).slice(0, 15)) {
       if (file.type.startsWith('image/')) {
         urls.push(await fileToDataUrl(file));
       }
     }
     if (urls.length > 0) {
-      onCapture(urls);
-      onClose();
+      setCapturedBatch((prev) => [...prev, ...urls]);
     }
+  }
+
+  function handleRemoveCaptured(index: number) {
+    setCapturedBatch((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   function handleFinishBatch() {
@@ -131,9 +140,16 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
         >
           <X className="w-5 h-5" />
         </button>
-        <span className="text-sm font-semibold">
-          Document Camera {capturedBatch.length > 0 ? `(${capturedBatch.length} captured)` : ''}
-        </span>
+        <div className="text-center">
+          <p className="text-sm font-semibold">Sequential Page Capture</p>
+          <p className="text-[11px] text-slate-400 tabular-nums">
+            {capturedBatch.length > 0
+              ? `${capturedBatch.length} new ${capturedBatch.length === 1 ? 'page' : 'pages'} queued`
+              : existingPageCount > 0
+                ? `${existingPageCount} ${existingPageCount === 1 ? 'page' : 'pages'} already in document`
+                : 'Snap or upload pages one after another'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
@@ -169,30 +185,65 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
             <p className="text-sm text-slate-300 leading-relaxed">{cameraError}</p>
             <label className="inline-flex min-h-[44px] px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl cursor-pointer items-center gap-2">
               <Upload className="w-4 h-4" />
-              <span>Choose Photo from Device</span>
+              <span>Add Page Photo(s)</span>
               <input
                 type="file"
                 accept="image/*"
                 multiple
                 capture="environment"
                 className="hidden"
-                onChange={(e) => void handleFileFallback(e.target.files)}
+                onChange={(e) => {
+                  void handleFileAdd(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </label>
           </div>
         )}
       </div>
 
+      {/* Sequential Captured Pages Preview Strip */}
+      {capturedBatch.length > 0 && (
+        <div className="px-4 py-2.5 bg-slate-900/95 border-t border-slate-800 flex items-center gap-2.5 overflow-x-auto shrink-0">
+          {capturedBatch.map((url, idx) => (
+            <div key={idx} className="relative shrink-0">
+              <div className="w-12 h-16 rounded-lg overflow-hidden border border-slate-700 bg-slate-800">
+                <img
+                  src={url}
+                  alt={`Captured page ${idx + 1}`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="absolute bottom-1 left-1 px-1 rounded bg-black/75 text-[10px] font-semibold tabular-nums">
+                {existingPageCount + idx + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleRemoveCaptured(idx)}
+                aria-label={`Remove captured page ${idx + 1}`}
+                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-4 pb-safe shrink-0">
         <label className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap">
           <Upload className="w-4 h-4" />
-          <span>Gallery</span>
+          <span>Add Photo</span>
           <input
             type="file"
             accept="image/*"
             multiple
             className="hidden"
-            onChange={(e) => void handleFileFallback(e.target.files)}
+            onChange={(e) => {
+              void handleFileAdd(e.target.files);
+              e.target.value = '';
+            }}
           />
         </label>
 
@@ -210,9 +261,14 @@ export function CameraScannerModal({ open, onClose, onCapture }: CameraScannerMo
           type="button"
           onClick={handleFinishBatch}
           disabled={capturedBatch.length === 0}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-xs font-semibold whitespace-nowrap"
+          className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5"
         >
-          {capturedBatch.length > 0 ? `Use (${capturedBatch.length})` : 'Done'}
+          <Check className="w-4 h-4" />
+          <span>
+            {capturedBatch.length > 0
+              ? `Add ${capturedBatch.length} ${capturedBatch.length === 1 ? 'Page' : 'Pages'}`
+              : 'Done'}
+          </span>
         </button>
       </div>
     </div>

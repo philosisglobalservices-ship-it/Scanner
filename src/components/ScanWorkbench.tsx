@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Camera,
   Check,
   ChevronRight,
@@ -368,6 +370,20 @@ export function ScanWorkbench({
       }
       return next;
     });
+  }
+
+  function handleMovePage(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= pages.length) return;
+    setIsCropping(false);
+    setCropSourceUrl(null);
+    setPages((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+    setActivePageIndex(target);
   }
 
   function handleResetSession() {
@@ -844,61 +860,99 @@ export function ScanWorkbench({
               </div>
             )}
 
-            {/* Multi-page Strip */}
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-              {pages.map((p, idx) => (
-                <div key={p.id} className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCropping(false);
-                      setCropSourceUrl(null);
-                      setActivePageIndex(idx);
-                    }}
-                    className={`w-16 h-20 rounded-xl overflow-hidden border-2 transition-colors ${
-                      idx === activePageIndex ? 'border-blue-700' : 'border-slate-200'
-                    }`}
-                  >
-                    <img
-                      src={p.processedDataUrl}
-                      alt={`Page ${idx + 1} thumbnail`}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                  {pages.length > 1 && (
+            {/* Sequential Multi-page Strip */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                  Page Sequence ({pages.length} {pages.length === 1 ? 'page' : 'pages'})
+                </span>
+                {pages.length > 1 && (
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => handleRemovePage(idx)}
-                      aria-label={`Remove page ${idx + 1}`}
-                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center hover:bg-red-600"
+                      disabled={activePageIndex === 0}
+                      onClick={() => handleMovePage(activePageIndex, -1)}
+                      aria-label="Move page earlier"
+                      className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-slate-700 text-[11px] font-semibold flex items-center gap-1"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Earlier</span>
                     </button>
-                  )}
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      disabled={activePageIndex >= pages.length - 1}
+                      onClick={() => handleMovePage(activePageIndex, 1)}
+                      aria-label="Move page later"
+                      className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-slate-700 text-[11px] font-semibold flex items-center gap-1"
+                    >
+                      <span>Later</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setCameraOpen(true)}
-                className="w-16 h-20 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1 text-slate-600 text-[11px] font-semibold"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Camera</span>
-              </button>
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {pages.map((p, idx) => (
+                  <div key={p.id} className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCropping(false);
+                        setCropSourceUrl(null);
+                        setActivePageIndex(idx);
+                      }}
+                      className={`relative w-16 h-20 rounded-xl overflow-hidden border-2 transition-colors ${
+                        idx === activePageIndex ? 'border-blue-700' : 'border-slate-200'
+                      }`}
+                    >
+                      <img
+                        src={p.processedDataUrl}
+                        alt={`Page ${idx + 1} thumbnail`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-semibold tabular-nums">
+                        {idx + 1}
+                      </span>
+                    </button>
+                    {pages.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePage(idx)}
+                        aria-label={`Remove page ${idx + 1}`}
+                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center hover:bg-red-600"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
 
-              <label className="w-16 h-20 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1 text-slate-600 text-[11px] font-semibold cursor-pointer">
-                <Upload className="w-4 h-4" />
-                <span>Upload</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => void handleFileUpload(e.target.files)}
-                />
-              </label>
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(true)}
+                  className="w-16 h-20 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1 text-slate-600 text-[11px] font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Camera</span>
+                </button>
+
+                <label className="w-16 h-20 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-blue-600 hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1 text-slate-600 text-[11px] font-semibold cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleFileUpload(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
             </div>
           </div>
 
@@ -1040,9 +1094,16 @@ export function ScanWorkbench({
 
             {/* Direct Convert & Download */}
             <div className="space-y-2.5 pt-2 border-t border-slate-100">
-              <span className="block text-xs font-semibold text-slate-700">
-                Convert &amp; Download Directly
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700">
+                  Convert &amp; Download Directly
+                </span>
+                {pages.length > 1 && (
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    Combines {pages.length} pages into 1 document
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -1197,6 +1258,7 @@ export function ScanWorkbench({
 
       <CameraScannerModal
         open={cameraOpen}
+        existingPageCount={pages.length}
         onClose={() => setCameraOpen(false)}
         onCapture={(urls) => void ingestDataUrls(urls)}
       />
